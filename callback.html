@@ -18,8 +18,8 @@
     <div id="info" class="muted"></div>
     <div style="margin:12px 0;">
       <button id="copy">Скопировать токен</button>
-      <button id="me">Проверить users.get</button>
-      <a id="home" href="https://makcma.github.io/MLike_open"><button>На главную</button></a>
+      <button id="checkPerms">Проверить права токена</button>
+      <a id="home" href="https://makcma.github.io/MLike_open/"><button>На главную</button></a>
     </div>
     <div id="out"></div>
   </div>
@@ -38,7 +38,7 @@
     if (!token) {
       info.textContent = "Нет токена. Вернись на главную и войди через VK.";
       document.getElementById('copy').disabled = true;
-      document.getElementById('me').disabled = true;
+      document.getElementById('checkPerms').disabled = true;
     } else {
       info.innerHTML = "user_id: <b>"+(user_id||"—")+"</b>, expires_in: <b>"+(expires_in||"—")+"</b> сек.";
     }
@@ -48,11 +48,10 @@
       catch (e) { alert("Не удалось скопировать"); }
     };
 
-    document.getElementById('me').onclick = async () => {
+    document.getElementById('checkPerms').onclick = async () => {
       if (!token) return;
-      const url = "https://api.vk.com/method/users.get?" + new URLSearchParams({
+      const url = "https://api.vk.com/method/account.getAppPermissions?" + new URLSearchParams({
         v: API_VERSION,
-        fields: "photo_100",
         access_token: token
       });
       const r = await fetch(url);
