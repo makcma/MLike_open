@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MLike · Callback</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; padding: 24px; }
+    .card { max-width: 900px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 16px; padding: 24px; }
+    pre { background:#0b1021; color:#e2e8f0; padding:16px; border-radius:12px; overflow:auto; }
+    button { padding: 8px 12px; border-radius: 10px; border: 1px solid #d1d5db; cursor:pointer; margin-right:8px; }
+    .muted { color:#64748b; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Токен получен</h1>
+    <div id="info" class="muted"></div>
+    <div style="margin:12px 0;">
+      <button id="copy">Скопировать токен</button>
+      <button id="me">Проверить users.get</button>
+      <a id="home" href="https://makcma.github.io/MLike_open"><button>На главную</button></a>
+    </div>
+    <div id="out"></div>
+  </div>
+
+  <script>
+    const API_VERSION = "5.199";
+    const hash = new URLSearchParams(location.hash.slice(1));
+    const token = hash.get('access_token') || '';
+    const expires_in = hash.get('expires_in') || '';
+    const user_id = hash.get('user_id') || '';
+
+    const info = document.getElementById('info');
+    const out = document.getElementById('out');
+    function show(obj) { out.innerHTML = "<pre>"+JSON.stringify(obj, null, 2)+"</pre>"; }
+
+    if (!token) {
+      info.textContent = "Нет токена. Вернись на главную и войди через VK.";
+      document.getElementById('copy').disabled = true;
+      document.getElementById('me').disabled = true;
+    } else {
+      info.innerHTML = "user_id: <b>"+(user_id||"—")+"</b>, expires_in: <b>"+(expires_in||"—")+"</b> сек.";
+    }
+
+    document.getElementById('copy').onclick = async () => {
+      try { await navigator.clipboard.writeText(token); alert("Скопировано."); }
+      catch (e) { alert("Не удалось скопировать"); }
+    };
+
+    document.getElementById('me').onclick = async () => {
+      if (!token) return;
+      const url = "https://api.vk.com/method/users.get?" + new URLSearchParams({
+        v: API_VERSION,
+        fields: "photo_100",
+        access_token: token
+      });
+      const r = await fetch(url);
+      const j = await r.json();
+      show(j);
+    };
+  </script>
+</body>
+</html>

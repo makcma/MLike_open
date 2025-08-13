@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MLike · Вход через VK</title>
+  <style>
+    html,body { height: 100%; }
+    body { margin: 0; display: grid; place-items: center; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    .card { width: min(840px, 92vw); border: 1px solid #e5e7eb; border-radius: 16px; padding: 24px; }
+    h1 { margin: 0 0 12px; }
+    .muted { color: #64748b; }
+    #vkid-container { margin-top: 12px; }
+    pre { background:#0b1021; color:#e2e8f0; padding:12px; border-radius:12px; overflow:auto; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Вход через VK ID</h1>
+    <div class="muted">После входа автоматически перенаправит на <code>https://makcma.github.io/MLike_open/callback.html</code> с токеном.</div>
+    <div id="vkid-container"></div>
+    <div id="debug" class="muted" style="margin-top:12px;"></div>
+  </div>
+
+  <!-- VK ID SDK -->
+  <script src="https://unpkg.com/@vkid/sdk@latest/dist-sdk/umd/index.js"></script>
+  <script>
+    (function () {
+      if (!('VKIDSDK' in window)) {
+        document.getElementById('debug').textContent = 'Ошибка: VKID SDK не загрузился.';
+        return;
+      }
+      const VKID = window.VKIDSDK;
+
+      // 1) Инициализация SDK
+      VKID.Config.init({
+        app: 54038298,
+        redirectUrl: 'https://makcma.github.io/MLike_open/callback.html',
+        responseMode: VKID.ConfigResponseMode.Callback,
+        source: VKID.ConfigSource.LOWCODE,
+        scope: '' // добавишь права при необходимости (напр. "friends,photos")
+      });
+
+      // 2) Рендерим OneTap
+      const oneTap = new VKID.OneTap();
+      oneTap.render({
+        container: document.getElementById('vkid-container'),
+        showAlternativeLogin: true
+      })
+      .on(VKID.WidgetEvents.ERROR, function (err) {
+        console.error('VKID ERROR', err);
+        document.getElementById('debug').textContent = 'Ошибка входа: ' + (err && (err.error || err.message) || 'неизвестно');
+      })
+      .on(VKID.OneTapInternalEvents.LOGIN_SUCCESS, function (payload) {
+        // 3) Успех: получаем code + device_id
+        const code = payload && payload.code;
+        const deviceId = payload && payload.device_id;
+        if (!code || !deviceId) {
+          document.getElementById('debug').textContent = 'Не пришёл code/device_id.';
+          return;
+        }
+        // 4) Обмен кода на токены на фронте через SDK
+        VKID.Auth.exchangeCode(code, deviceId)
+          .then(function (data) {
+            // Ожидаем, что data содержит access_token / expires_in / user_id (формат может отличаться)
+            try {
+              const token = data.access_token || data.token || '';
+              const expires = String(data.expires_in || data.access_token_expire || '');
+              const userId = String(data.user_id || (data.user && data.user.id) || '');
+
+              // 5) Перенаправляем на callback.html с токеном в hash
+              const u = new URL('https://makcma.github.io/MLike_open/callback.html');
+              u.hash = new URLSearchParams({
+                access_token: token,
+                expires_in: expires,
+                user_id: userId
+              }).toString();
+              window.location.href = u.toString();
+            } catch (e) {
+              console.error(e);
+              document.getElementById('debug').textContent = 'Не удалось обработать ответ VKID.';
+            }
+          })
+          .catch(function (err) {
+            console.error('exchangeCode error', err);
+            document.getElementById('debug').textContent = 'Ошибка обмена кода на токен.';
+          });
+      });
+    })();
+  </script>
+</body>
+</html>
