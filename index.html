@@ -38,7 +38,7 @@
         redirectUrl: 'https://makcma.github.io/MLike_open/callback.html',
         responseMode: VKID.ConfigResponseMode.Callback,
         source: VKID.ConfigSource.LOWCODE,
-        scope: '' // добавишь права при необходимости (напр. "friends,photos")
+        scope: 'wall,photos,video'
       });
 
       // 2) Рендерим OneTap
@@ -52,7 +52,7 @@
         document.getElementById('debug').textContent = 'Ошибка входа: ' + (err && (err.error || err.message) || 'неизвестно');
       })
       .on(VKID.OneTapInternalEvents.LOGIN_SUCCESS, function (payload) {
-        // 3) Успех: получаем code + device_id
+        // 3) 
         const code = payload && payload.code;
         const deviceId = payload && payload.device_id;
         if (!code || !deviceId) {
